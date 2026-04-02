@@ -87,7 +87,7 @@ export default function ARPage() {
       <Script
         src="/xr/xr.js"
         strategy="beforeInteractive"
-        onLoad={handleEngineLoaded}
+        onReady={handleEngineLoaded}
         onError={() =>
           setError(
             'Could not load /xr/xr.js. ' +
