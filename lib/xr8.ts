@@ -4,13 +4,20 @@
  * Utilities for loading and starting the 8th Wall engine binary.
  */
 
+import * as THREE from 'three'
+
 declare global {
   const XR8: any
   const XRExtras: any
   interface Window {
     XR8: any
     XRExtras: any
+    THREE: any
   }
+}
+
+if (typeof window !== 'undefined') {
+  window.THREE = THREE
 }
 
 export interface CameraPipelineModule {

@@ -19,16 +19,9 @@ export default function ARPage() {
   const [error, setError] = useState<string | null>(null)
   const [engineReady, setEngineReady] = useState(false)
 
-  // Detect unsupported environments (desktop, no camera API, etc.)
   useEffect(() => {
-    const ua = navigator.userAgent
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(ua)
-    if (!isMobile) {
-      setError('This AR experience requires a mobile device with a camera.')
-      return
-    }
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('Your browser does not support camera access. Try Chrome or Safari.')
+      setError('Your browser does not support camera access or you are not on a secure HTTPS/localhost context.')
     }
   }, [])
 

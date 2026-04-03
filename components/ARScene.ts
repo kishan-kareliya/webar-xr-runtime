@@ -3,7 +3,7 @@
  */
 
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { CameraPipelineModule } from '@/lib/xr8'
 
 const MODEL_PATH = '/models/food.glb'
