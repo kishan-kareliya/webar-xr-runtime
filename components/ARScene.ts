@@ -93,9 +93,17 @@ export function createARScenePipelineModule(
     if (!state.reticle) return
 
     const hits = xr8.XrController.hitTest(nx, ny, ['FEATURE_POINT'])
-    const surface = hits.find((h: any) => 
+    let surface = hits.find((h: any) => 
       h.type === 'DETECTED_SURFACE' || h.type === 'ESTIMATED_SURFACE'
     )
+
+    // Fallback for desktop testing (no real SLAM surfaces generated)
+    if (!surface) {
+      surface = {
+        position: { x: 0, y: -1.5, z: -2 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 }
+      }
+    }
 
     if (surface) {
       state.reticle.position.set(surface.position.x, surface.position.y, surface.position.z)
@@ -185,9 +193,17 @@ export function createARScenePipelineModule(
     const ny = e.touches[0].clientY / window.innerHeight
 
     const hits = xr8.XrController.hitTest(nx, ny, ['FEATURE_POINT'])
-    const surface = hits.find((h: any) => 
+    let surface = hits.find((h: any) => 
       h.type === 'DETECTED_SURFACE' || h.type === 'ESTIMATED_SURFACE'
     )
+
+    // Fallback for desktop testing
+    if (!surface) {
+      surface = {
+        position: { x: 0, y: -1.5, z: -2 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 }
+      }
+    }
 
     if (surface) {
       placeModel(surface)

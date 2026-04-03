@@ -37,6 +37,7 @@ export function startXR8(
     xr8.GlTextureRenderer.pipelineModule(),
     xr8.Threejs.pipelineModule(),
     xr8.XrController.pipelineModule(),
+    xr8.Canvas.pipelineModule(),
     ...modules,
   ])
 
