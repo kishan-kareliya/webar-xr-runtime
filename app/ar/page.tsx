@@ -1,26 +1,11 @@
-/**
- * app/ar/page.tsx
- *
- * The WebAR page. Must be a Client Component — it touches the DOM directly.
- *
- * Architecture:
- *  1. A <Script> tag loads the 8th Wall engine binary from /xr/xr.js
- *  2. useEffect waits for window.XR8 to be populated (waitForXR8)
- *  3. The AR scene pipeline module is registered and XR8.run() is called
- *  4. Cleanup on unmount calls XR8.stop()
- *
- * The canvas fills the viewport. All AR rendering happens inside it.
- */
-
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
 import Script from 'next/script'
-import { waitForXR8, startXR8 } from '@/lib/xr8'
+import { startXR8 } from '@/lib/xr8'
 import { createARScenePipelineModule, ARStatus } from '@/components/ARScene'
 import './ar.css'
 
-// ─── Status message map ───────────────────────────────────────────────────────
 const STATUS_MESSAGES: Record<ARStatus, string> = {
   scanning: '📷 Move camera slowly over a flat surface…',
   surface_found: '👆 Tap to place your food model',
@@ -28,7 +13,6 @@ const STATUS_MESSAGES: Record<ARStatus, string> = {
   error: '⚠️ Something went wrong — try reloading',
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
 export default function ARPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [status, setStatus] = useState<ARStatus>('scanning')
@@ -48,46 +32,40 @@ export default function ARPage() {
     }
   }, [])
 
-  // Load and start XR8 once the script tag has executed
-  const handleEngineLoaded = () => {
-    if (!canvasRef.current || error) return
-
-    waitForXR8()
-      .then((xr8) => {
-        setEngineReady(true)
-        const arModule = createARScenePipelineModule(xr8, setStatus)
-        startXR8(xr8, canvasRef.current!, [arModule])
-      })
-      .catch((err: Error) => {
-        console.error('[AR] Engine load failed:', err)
-        setError(
-          'Failed to load the AR engine. ' +
-            'Make sure /public/xr/xr.js is in place. ' +
-            err.message
-        )
-      })
-  }
-
-  // Cleanup on unmount
   useEffect(() => {
+    if (error) return
+
+    const startAR = () => {
+      if (!canvasRef.current) return
+      setEngineReady(true)
+      const arModule = createARScenePipelineModule(window.XR8, setStatus)
+      startXR8(window.XR8, canvasRef.current, [arModule])
+    }
+
+    if (window.XR8) {
+      startAR()
+    } else {
+      window.addEventListener('xrloaded', startAR)
+    }
+
     return () => {
-      if (window.XR8 && !window.XR8.isPaused()) {
-        window.XR8.stop()
+      window.removeEventListener('xrloaded', startAR)
+      if (window.XR8 && typeof window.XR8.isPaused === 'function' && !window.XR8.isPaused()) {
+        try {
+          window.XR8.stop()
+        } catch (err) {
+          // Ignore error on unmount
+        }
       }
     }
-  }, [])
+  }, [error])
 
   return (
     <>
-      {/*
-        Load the 8th Wall engine binary BEFORE the page renders.
-        File must be at /public/xr/xr.js  (served as /xr/xr.js).
-        See /public/xr/README.md for download instructions.
-      */}
       <Script
         src="/xr/xr.js"
         strategy="beforeInteractive"
-        onReady={handleEngineLoaded}
+        data-preload-chunks="slam"
         onError={() =>
           setError(
             'Could not load /xr/xr.js. ' +
@@ -98,11 +76,16 @@ export default function ARPage() {
       />
 
       <main className="ar-root">
-        {/* The camera + Three.js rendering target */}
-        <canvas ref={canvasRef} id="camerafeed" className="ar-canvas" />
+        <canvas 
+          ref={canvasRef} 
+          id="camerafeed" 
+          className="ar-canvas" 
+          style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: -1 }}
+          suppressHydrationWarning 
+        />
 
         {/* Status HUD — shown while scanning / after placement */}
-        {!error && (
+        {!error && engineReady && (
           <div className={`ar-status ${status === 'placed' ? 'ar-status--placed' : ''}`}>
             {STATUS_MESSAGES[status]}
           </div>
@@ -117,10 +100,10 @@ export default function ARPage() {
         )}
 
         {/* Loading indicator (shown until engine pipeline starts) */}
-        {!engineReady && !error && (
-          <div className="ar-loading" aria-live="polite">
+        {!error && (
+          <div id="loading-overlay" className="ar-loading" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 9999, background: 'rgba(0,0,0,0.8)', color: 'white' }}>
             <div className="ar-loading__spinner" />
-            <p>Initialising AR…</p>
+            <p>Point camera at a flat surface...</p>
           </div>
         )}
 
